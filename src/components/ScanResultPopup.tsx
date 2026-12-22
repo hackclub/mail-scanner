@@ -32,29 +32,21 @@ export function ScanResultPopup({
         }`}
       >
         <div className="flex-1 min-w-0">
-          <div className="font-mono font-bold text-white truncate">
-            {letterId}
-          </div>
+          <div className="font-mono font-bold text-white truncate">{letterId}</div>
           {tracked ? (
             <>
               <div className="text-teal-300 text-sm font-semibold">
                 ✓ {count} USPS scan{count === 1 ? "" : "s"}
               </div>
               {lastLocation && (
-                <div className="text-white/60 text-xs truncate">
-                  last seen: {lastLocation}
-                </div>
+                <div className="text-white/60 text-xs truncate">last seen: {lastLocation}</div>
               )}
             </>
           ) : (
-            <div className="text-amber-300 text-sm font-semibold">
-              ⚠️ No USPS tracking yet
-            </div>
+            <div className="text-amber-300 text-sm font-semibold">⚠️ No USPS tracking yet</div>
           )}
           {mailedOn && (
-            <div className="text-white/50 text-xs mt-0.5">
-              marked mailed: {mailedOn}
-            </div>
+            <div className="text-white/50 text-xs mt-0.5">marked mailed: {mailedOn}</div>
           )}
         </div>
         <button

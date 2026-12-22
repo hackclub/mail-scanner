@@ -13,10 +13,12 @@ export default defineConfig({
         {
           src: "node_modules/@point-of-sale/webcam-barcode-scanner/dist/webcam-barcode-scanner.worker.js",
           dest: ".",
+          rename: { stripBase: true },
         },
         {
           src: "node_modules/@point-of-sale/webcam-barcode-scanner/dist/webcam-barcode-scanner.wasm",
           dest: ".",
+          rename: { stripBase: true },
         },
       ],
     }),

@@ -15,10 +15,6 @@ export function saveApiKey(apiKey: string): void {
   localStorage.setItem(STORAGE_KEYS.API_KEY, apiKey);
 }
 
-export function clearApiKey(): void {
-  localStorage.removeItem(STORAGE_KEYS.API_KEY);
-}
-
 export function loadHistory(): HistoryItem[] {
   const stored = localStorage.getItem(STORAGE_KEYS.HISTORY);
   if (!stored) return [];
@@ -32,8 +28,4 @@ export function loadHistory(): HistoryItem[] {
 export function saveHistory(history: HistoryItem[]): void {
   const limited = history.slice(-MAX_HISTORY_ITEMS);
   localStorage.setItem(STORAGE_KEYS.HISTORY, JSON.stringify(limited));
-}
-
-export function clearHistory(): void {
-  localStorage.removeItem(STORAGE_KEYS.HISTORY);
 }

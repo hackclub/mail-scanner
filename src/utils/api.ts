@@ -2,10 +2,7 @@ import type { Letter } from "../types";
 
 const API_BASE = "";
 
-export async function markLetterMailed(
-  apiKey: string,
-  letterId: string
-): Promise<Response> {
+export async function markLetterMailed(apiKey: string, letterId: string): Promise<Response> {
   const url = `${API_BASE}/api/letters/${encodeURIComponent(letterId)}/mark_mailed`;
   const res = await fetch(url, {
     method: "POST",
@@ -21,11 +18,9 @@ export async function markLetterMailed(
 // post office never scanned it").
 export async function getLetter(
   apiKey: string,
-  letterId: string
+  letterId: string,
 ): Promise<{ letter: Letter } | null> {
-  const url = `${API_BASE}/api/letters/${encodeURIComponent(
-    letterId
-  )}?expand=events`;
+  const url = `${API_BASE}/api/letters/${encodeURIComponent(letterId)}?expand=events`;
   const res = await fetch(url, {
     method: "GET",
     headers: {

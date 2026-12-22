@@ -7,12 +7,7 @@ import { ScanResultPopup } from "./components/ScanResultPopup";
 import type { AppState, HistoryItem, LetterEvent, Status } from "./types";
 import { parseLetterId } from "./utils/letterParser";
 import { markLetterMailed, getLetter } from "./utils/api";
-import {
-  loadApiKey,
-  saveApiKey,
-  loadHistory,
-  saveHistory,
-} from "./utils/storage";
+import { loadApiKey, saveApiKey, loadHistory, saveHistory } from "./utils/storage";
 import { useErrorSound } from "./hooks/useErrorSound";
 
 // `source` values used in the theseus letter timeline (`letter.events`).
@@ -27,20 +22,26 @@ function ivmtrEvents(events: LetterEvent[] | undefined): LetterEvent[] {
   return (events ?? []).filter((e) => e.source === IVMTR_SOURCE);
 }
 
+function initialApiKey(): string {
+  const hash = window.location.hash.slice(1);
+  if (!hash.startsWith("th_api_live_")) return loadApiKey();
+  saveApiKey(hash);
+  window.history.replaceState(null, "", window.location.pathname);
+  return hash;
+}
+
 function App() {
-  const [state, setState] = useState<AppState>({
+  const [state, setState] = useState<AppState>(() => ({
     status: "idle",
-    apiKey: "",
+    apiKey: initialApiKey(),
     lastLetterId: null,
     message: "Ready to scan",
-    history: [],
-  });
-  const [showApiKeyModal, setShowApiKeyModal] = useState(false);
+    history: loadHistory(),
+  }));
+  const [showApiKeyModal, setShowApiKeyModal] = useState(!state.apiKey);
   const [shareMode, setShareMode] = useState(false);
   const [hasStarted, setHasStarted] = useState(false);
-  const [scannerMode, setScannerMode] = useState<"webcam" | "keyboard">(
-    "webcam"
-  );
+  const [scannerMode, setScannerMode] = useState<"webcam" | "keyboard">("webcam");
   const [isPageVisible, setIsPageVisible] = useState(!document.hidden);
   const [isWindowFocused, setIsWindowFocused] = useState(true);
   const [scanResult, setScanResult] = useState<{
@@ -56,28 +57,11 @@ function App() {
   const scanResultTimeoutRef = useRef<number | null>(null);
 
   useEffect(() => {
-    let apiKey = loadApiKey();
-    const history = loadHistory();
     successSetRef.current = new Set(
-      history.filter((h) => h.status === "success").map((h) => h.id)
+      loadHistory()
+        .filter((h) => h.status === "success")
+        .map((h) => h.id),
     );
-
-    // Check URL hash for API key
-    const hash = window.location.hash.slice(1); // Remove the #
-    if (hash.startsWith("th_api_live_")) {
-      apiKey = hash;
-      saveApiKey(apiKey);
-      window.history.replaceState(null, "", window.location.pathname); // Clear hash
-    }
-
-    setState((prev) => ({
-      ...prev,
-      apiKey,
-      history,
-    }));
-    if (!apiKey) {
-      setShowApiKeyModal(true);
-    }
   }, []);
 
   useEffect(() => {
@@ -155,7 +139,7 @@ function App() {
         }, 5000);
       }
     },
-    []
+    [],
   );
 
   const addToHistory = useCallback((item: Omit<HistoryItem, "ts">) => {
@@ -165,33 +149,30 @@ function App() {
     }));
   }, []);
 
-  const showScanResult = useCallback(
-    (letterId: string, events: LetterEvent[] | undefined) => {
-      // Only show when the API actually returned the timeline — otherwise we
-      // can't tell "no tracking yet" from "we didn't ask for tracking".
-      if (!Array.isArray(events)) return;
-      const iv = ivmtrEvents(events);
-      const last = iv[iv.length - 1];
-      // The "marked as mailed" timestamp is the Hack Club mailed milestone.
-      const mailedEvent = events.find(
-        (e) => e.source === HACKCLUB_SOURCE && /mailed/i.test(e.description ?? "")
-      );
-      setScanResult({
-        letterId,
-        count: iv.length,
-        lastLocation: last?.location,
-        mailedAt: mailedEvent?.happened_at,
-      });
-      if (scanResultTimeoutRef.current !== null) {
-        clearTimeout(scanResultTimeoutRef.current);
-      }
-      scanResultTimeoutRef.current = window.setTimeout(() => {
-        scanResultTimeoutRef.current = null;
-        setScanResult(null);
-      }, 6000);
-    },
-    []
-  );
+  const showScanResult = useCallback((letterId: string, events: LetterEvent[] | undefined) => {
+    // Only show when the API actually returned the timeline — otherwise we
+    // can't tell "no tracking yet" from "we didn't ask for tracking".
+    if (!Array.isArray(events)) return;
+    const iv = ivmtrEvents(events);
+    const last = iv[iv.length - 1];
+    // The "marked as mailed" timestamp is the Hack Club mailed milestone.
+    const mailedEvent = events.find(
+      (e) => e.source === HACKCLUB_SOURCE && /mailed/i.test(e.description ?? ""),
+    );
+    setScanResult({
+      letterId,
+      count: iv.length,
+      lastLocation: last?.location,
+      mailedAt: mailedEvent?.happened_at,
+    });
+    if (scanResultTimeoutRef.current !== null) {
+      clearTimeout(scanResultTimeoutRef.current);
+    }
+    scanResultTimeoutRef.current = window.setTimeout(() => {
+      scanResultTimeoutRef.current = null;
+      setScanResult(null);
+    }, 6000);
+  }, []);
 
   const handleScan = useCallback(
     async (text: string) => {
@@ -283,11 +264,7 @@ function App() {
             });
           } else {
             playError();
-            setStatus(
-              "error",
-              `Error marking as mailed (${response.status})`,
-              letterId
-            );
+            setStatus("error", `Error marking as mailed (${response.status})`, letterId);
             addToHistory({
               id: letterId,
               status: "error",
@@ -295,7 +272,7 @@ function App() {
             });
           }
         }
-      } catch (err) {
+      } catch {
         playError();
         setStatus("error", "Network error", letterId);
         addToHistory({
@@ -307,14 +284,10 @@ function App() {
         processingRef.current = false;
       }
     },
-    [state.apiKey, setStatus, addToHistory, playError, showScanResult]
+    [state.apiKey, setStatus, addToHistory, playError, playDuplicate, playSuccess, showScanResult],
   );
 
-  const handleApiKeySubmit = (
-    apiKey: string,
-    store: boolean,
-    mode: "webcam" | "keyboard"
-  ) => {
+  const handleApiKeySubmit = (apiKey: string, store: boolean, mode: "webcam" | "keyboard") => {
     if (store) {
       saveApiKey(apiKey);
     }
@@ -391,10 +364,7 @@ function App() {
   };
 
   return (
-    <div
-      className={`min-h-screen ${getBackgroundClass()} text-white`}
-      style={getAnimationStyle()}
-    >
+    <div className={`min-h-screen ${getBackgroundClass()} text-white`} style={getAnimationStyle()}>
       {scanResult && (
         <ScanResultPopup
           letterId={scanResult.letterId}
@@ -419,20 +389,13 @@ function App() {
       {!hasStarted && !showApiKeyModal && state.apiKey && (
         <div className="fixed inset-0 bg-black/80 flex items-center justify-center p-4 z-50">
           <div className="bg-gray-800 rounded-lg p-6 w-full max-w-md text-center">
-            <h2 className="text-2xl font-bold mb-4 text-white">
-              Ready to Scan
-            </h2>
+            <h2 className="text-2xl font-bold mb-4 text-white">Ready to Scan</h2>
             <p className="text-white/80 mb-6">Choose your scanning method</p>
             <button
               onClick={handleStartWebcam}
               className="w-full bg-blue-600 hover:bg-blue-700 text-white font-bold py-3 px-4 rounded transition-colors flex items-center justify-center gap-2"
             >
-              <svg
-                className="w-5 h-5"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -452,12 +415,7 @@ function App() {
               onClick={handleStartKeyboard}
               className="w-full mt-3 bg-white/10 hover:bg-white/20 text-white font-bold py-3 px-4 rounded transition-colors flex items-center justify-center gap-2"
             >
-              <svg
-                className="w-5 h-5"
-                fill="none"
-                stroke="currentColor"
-                viewBox="0 0 24 24"
-              >
+              <svg className="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path
                   strokeLinecap="round"
                   strokeLinejoin="round"
@@ -502,17 +460,12 @@ function App() {
             <div className="text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-bold font-mono mb-4 break-all px-2">
               {state.lastLetterId || "--"}
             </div>
-            <div className="text-lg sm:text-xl md:text-2xl">
-              {state.message}
-            </div>
+            <div className="text-lg sm:text-xl md:text-2xl">{state.message}</div>
           </div>
         </div>
 
         <div className="flex-shrink-0 pb-4">
-          <HistoryList
-            history={state.history}
-            onClearHistory={handleClearHistory}
-          />
+          <HistoryList history={state.history} onClearHistory={handleClearHistory} />
         </div>
 
         {state.apiKey && (

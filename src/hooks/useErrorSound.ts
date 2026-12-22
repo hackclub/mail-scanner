@@ -11,22 +11,28 @@ export function useErrorSound() {
 
   const initAudio = async () => {
     if (initialized.current) return;
-    
+
     try {
       audioContext.current = new AudioContext();
-      
+
       const [errorBuffer, duplicateBuffer, successBuffer] = await Promise.all([
-        fetch("/error.mp3").then(r => r.arrayBuffer()).then(b => audioContext.current!.decodeAudioData(b)),
-        fetch("/duplicate.mp3").then(r => r.arrayBuffer()).then(b => audioContext.current!.decodeAudioData(b)),
-        fetch("/success.mp3").then(r => r.arrayBuffer()).then(b => audioContext.current!.decodeAudioData(b)),
+        fetch("/error.mp3")
+          .then((r) => r.arrayBuffer())
+          .then((b) => audioContext.current!.decodeAudioData(b)),
+        fetch("/duplicate.mp3")
+          .then((r) => r.arrayBuffer())
+          .then((b) => audioContext.current!.decodeAudioData(b)),
+        fetch("/success.mp3")
+          .then((r) => r.arrayBuffer())
+          .then((b) => audioContext.current!.decodeAudioData(b)),
       ]);
-      
+
       buffers.current = {
         error: errorBuffer,
         duplicate: duplicateBuffer,
         success: successBuffer,
       };
-      
+
       initialized.current = true;
     } catch (err) {
       console.warn("Failed to initialize audio:", err);
@@ -35,11 +41,11 @@ export function useErrorSound() {
 
   const playBuffer = async (buffer: AudioBuffer | null) => {
     if (!buffer || !audioContext.current) return;
-    
+
     if (audioContext.current.state === "suspended") {
       await audioContext.current.resume();
     }
-    
+
     const source = audioContext.current.createBufferSource();
     source.buffer = buffer;
     source.connect(audioContext.current.destination);

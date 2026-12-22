@@ -1,6 +1,6 @@
 /// <reference types="vite/client" />
 
-declare module '@point-of-sale/webcam-barcode-scanner' {
+declare module "@point-of-sale/webcam-barcode-scanner" {
   interface BarcodeScannerOptions {
     beep?: boolean;
     allowedSymbologies?: string[];
@@ -38,7 +38,10 @@ declare module '@point-of-sale/webcam-barcode-scanner' {
 
   export default class BarcodeScanner {
     constructor(options?: BarcodeScannerOptions);
-    addEventListener(event: string, callback: (event: { value: string; symbology?: string }) => void): void;
+    addEventListener(
+      event: string,
+      callback: (event: { value: string; symbology?: string }) => void,
+    ): void;
     connect(): Promise<void>;
     disconnect(): void;
   }

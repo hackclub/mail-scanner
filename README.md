@@ -7,35 +7,29 @@ A little app to help me mark stuff as mailed.
 ### Development
 
 ```bash
-npm install
-npm run dev
+bun install
+bun run dev
 ```
 
 The Vite dev server includes a proxy to bypass CORS during development.
 
-### Docker Deployment (Recommended)
+### Production
 
 ```bash
-# Build the Docker image
-docker build -t mail-scanner .
-
-# Run the container
-docker run -p 3000:3000 mail-scanner
-
-# Or with a custom port
-docker run -p 8080:8080 -e PORT=8080 mail-scanner
+bun run build
+bun start
 ```
 
-The app will be available at `http://localhost:3000` (or your custom port).
+This builds the frontend and starts the Bun server on port 3000. The Dockerfile does the same on `dhi.io/bun`, which needs a `docker login dhi.io` first.
 
-### Manual Production Build
+### Checks
 
 ```bash
-npm run build
-npm start
+bun run lint
+bun run format:check
+bun run knip
+bun run test
 ```
-
-This builds the frontend and starts the Express server on port 3000.
 
 ## Usage
 
@@ -45,10 +39,10 @@ This builds the frontend and starts the Express server on port 3000.
 
 ## API Proxy
 
-For CORS reasons, there is an express server that proxies requests to the Hack Club Mail API:
+For CORS reasons, there is a small Bun server that proxies requests to the Hack Club Mail API:
 
-- `POST /api/letters/{id}/mark_mailed` → `https://mail.hackclub.com/api/v1/letters/{id}/mark_mailed`
-- `GET /api/letters/{id}` → `https://mail.hackclub.com/api/v1/letters/{id}`
+- `POST /api/letters/{id}/mark_mailed` -> `https://mail.hackclub.com/api/v1/letters/{id}/mark_mailed`
+- `GET /api/letters/{id}` -> `https://mail.hackclub.com/api/v1/letters/{id}`
 
 API keys are passed from the client through the proxy and never stored server-side.
 
